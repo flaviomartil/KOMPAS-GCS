@@ -75,9 +75,9 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "hud_color_g": 255,
         "hud_color_b": 0,
         "font_scale": 0.6,
-        "warning_color_r": 0,
+        "warning_color_r": 255,
         "warning_color_g": 0,
-        "warning_color_b": 255,
+        "warning_color_b": 0,
     },
     "logging": {
         "level": "INFO",

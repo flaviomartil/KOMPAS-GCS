@@ -50,11 +50,9 @@ pip install -r requirements.txt
 
 Required packages:
 - `tkinter` (usually included with Python)
-- `pygame` (for joystick support)
 - `PyYAML` (for configuration files)
 - `numpy` (for numerical calculations)
 - `Pillow` (for image processing)
-- `pyserial` (for serial communication)
 
 ### 4. Configure the Software
 1. Edit `config/drone_config.yaml` if needed

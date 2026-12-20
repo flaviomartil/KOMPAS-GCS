@@ -25,7 +25,7 @@ needs_display = pytest.mark.skipif(
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from gui.video_window import VideoWindow
+from gui.video_window import VideoWindow  # noqa: E402
 
 
 class FakeVideoStream:

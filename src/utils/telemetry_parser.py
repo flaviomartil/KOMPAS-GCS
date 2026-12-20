@@ -6,7 +6,7 @@ Parses incoming telemetry data and extracts relevant information
 import re
 import time
 import logging
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 
 class TelemetryParser:
     """Parses drone telemetry data into structured format"""

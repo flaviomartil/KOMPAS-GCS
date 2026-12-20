@@ -3,9 +3,10 @@
 import copy
 import io
 import os
+import re
 import sys
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
@@ -13,6 +14,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import main
 from config.settings import DEFAULT_CONFIG
+from kompas_version import __version__
 
 
 class DroneIpCliTests(unittest.TestCase):
@@ -47,6 +49,25 @@ class DroneIpCliTests(unittest.TestCase):
 
         self.assertEqual(config["network"]["drone_ip"], "192.168.1.1")
         self.assertTrue(any("Ignoring --drone-ip" in line for line in logs.output))
+
+
+class VersionTests(unittest.TestCase):
+    def test_version_flag_prints_the_version_and_exits(self):
+        out = io.StringIO()
+        with patch.object(sys, "argv", ["main.py", "--version"]), redirect_stdout(out):
+            with self.assertRaises(SystemExit) as raised:
+                main.parse_args()
+
+        self.assertEqual(raised.exception.code, 0)
+        self.assertEqual(out.getvalue().strip(), f"KOMPAS {__version__}")
+
+    def test_version_is_semantic_and_matches_citation(self):
+        self.assertRegex(__version__, r"^\d+\.\d+\.\d+$")
+        citation = os.path.join(os.path.dirname(__file__), "..", "CITATION.cff")
+        with open(citation, encoding="utf-8") as handle:
+            declared = re.search(r'^version:\s*"?([^"\s]+)"?\s*$', handle.read(), re.M)
+        self.assertIsNotNone(declared)
+        self.assertEqual(declared.group(1), __version__)
 
 
 if __name__ == "__main__":

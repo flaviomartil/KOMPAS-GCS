@@ -110,6 +110,10 @@ Enable in settings for hands-free operation:
 | `T` | Takeoff | `L` | Land |
 | `Space` | Emergency Stop | | |
 
+The main window shows this shortcut list in gray under the Telemetry box.
+Emergency stop (`Space`) is listed first and the labels are kept short so it
+stays visible at the default window width.
+
 ## Flight Operations
 
 ### Basic Flight Sequence

@@ -11,7 +11,7 @@ import pytest
 plt = pytest.importorskip("matplotlib", reason="plot_flight needs matplotlib")
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from tools import plot_flight
+from tools import plot_flight  # noqa: E402
 
 COLUMNS = ["timestamp_iso", "timestamp_epoch", "battery", "altitude",
            "speed_x", "speed_y", "speed_z", "speed_total",

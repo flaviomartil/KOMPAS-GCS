@@ -20,8 +20,9 @@ reports, documentation fixes and code are all welcome.
 git clone https://github.com/vishwagw/KOMPAS-autonomy.git
 cd KOMPAS-autonomy
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt pytest
+pip install -r requirements.txt -r requirements-dev.txt pytest
 python -m pytest           # all tests run without hardware
+pip install ruff && ruff check .   # lint; CI runs the same check
 python main.py --sim       # try your change in the simulator
 ```
 
@@ -37,7 +38,7 @@ xvfb-run -a python -m pytest
 2. Keep each PR focused on one change.
 3. Add or update tests for behaviour you change. `tests/` has examples using
    mocks and the simulator.
-4. Run `python -m pytest` and make sure everything passes.
+4. Run `python -m pytest` and `ruff check .` and make sure both pass.
 5. Update the docs and `config/drone_config.yaml` comments if you add or
    change settings.
 6. Describe what you changed and how you tested it in the PR.

@@ -7,7 +7,7 @@ import socket
 import threading
 import time
 import logging
-from typing import Optional, Callable, Dict, Any
+from typing import Optional, Callable
 from queue import Queue, Empty, Full
 
 class DroneConnection:

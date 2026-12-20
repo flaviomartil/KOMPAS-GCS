@@ -101,6 +101,9 @@ class DroneController:
         
         try:
             self.logger.info("Initiating takeoff")
+            # Start the flight log before the command leaves, so the climb is recorded.
+            if self.telemetry_logger:
+                self.telemetry_logger.start_logging()
             response = self.connection.send_command("takeoff", timeout=10.0)
             
             if response and "ok" in response.lower():
@@ -111,15 +114,18 @@ class DroneController:
                 # Wait for stabilization
                 time.sleep(3.0)
                 self.current_mode = FlightMode.MANUAL
-                if self.telemetry_logger:
-                    self.telemetry_logger.start_logging()
                 return True
             else:
                 self.logger.error(f"Takeoff failed: {response}")
+                # A refused takeoff must not leave a file open.
+                if self.telemetry_logger:
+                    self.telemetry_logger.stop_logging()
                 return False
                 
         except Exception as e:
             self.logger.error(f"Takeoff error: {e}")
+            if self.telemetry_logger:
+                self.telemetry_logger.stop_logging()
             return False
     
     def land(self) -> bool:
@@ -164,7 +170,7 @@ class DroneController:
             self.emergency_stop_active = True
             self.logger.warning("EMERGENCY STOP ACTIVATED")
 
-            response = self.connection.send_command("emergency", timeout=2.0)
+            self.connection.send_command("emergency", timeout=2.0)
 
             self.is_flying = False
             self.current_mode = FlightMode.LAND

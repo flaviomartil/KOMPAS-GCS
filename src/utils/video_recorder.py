@@ -7,7 +7,6 @@ import cv2
 import numpy as np
 import json
 import time
-import threading
 import logging
 from typing import Optional, Dict, Any, List
 from pathlib import Path
@@ -15,15 +14,19 @@ from pathlib import Path
 class VideoRecorder:
     """Records video with telemetry data overlay"""
     
-    def __init__(self, output_dir: str = "recordings"):
+    def __init__(self, output_dir: str = "recordings",
+                 video_config: Optional[Dict[str, Any]] = None):
         """
         Initialize video recorder
         
         Args:
-            output_dir: Directory to save recordings
+            output_dir: Default directory to save recordings when not set in
+                ``video_config``
+            video_config: Optional ``video`` section from the configuration dict
         """
-        self.output_dir = Path(output_dir)
-        self.output_dir.mkdir(exist_ok=True)
+        cfg = video_config or {}
+        self.output_dir = Path(cfg.get("recording_directory", output_dir))
+        self.output_dir.mkdir(parents=True, exist_ok=True)
         
         self.logger = logging.getLogger(__name__)
         
@@ -34,8 +37,9 @@ class VideoRecorder:
         self.metadata_filename = ""
         
         # Recording settings
-        self.fps = 30.0
-        self.codec = cv2.VideoWriter_fourcc(*'mp4v')
+        self.fps = float(cfg.get("frame_rate", 30.0))
+        self.codec_name = str(cfg.get("video_codec", "mp4v"))
+        self.codec = cv2.VideoWriter_fourcc(*self.codec_name)
         self.resolution = (960, 720)
         
         # Telemetry data storage
@@ -213,7 +217,7 @@ class VideoRecorder:
                     'frames_recorded': self.frames_recorded,
                     'fps': self.fps,
                     'resolution': self.resolution,
-                    'codec': 'mp4v'
+                    'codec': self.codec_name
                 },
                 'telemetry_data': self.telemetry_log
             }

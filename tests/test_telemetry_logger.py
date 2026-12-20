@@ -415,7 +415,8 @@ class TestGUIShutdownPaths(unittest.TestCase):
         gui._app_shutdown()
 
         mock_safety.stop_monitoring.assert_called_once()
-        import shutil; shutil.rmtree(tmpdir, ignore_errors=True)
+        import shutil
+        shutil.rmtree(tmpdir, ignore_errors=True)
 
     @needs_display
     def test_app_shutdown_logger_failure_then_retry_succeeds(self):
@@ -464,7 +465,8 @@ class TestGUIShutdownPaths(unittest.TestCase):
         gui._app_shutdown()
         self.assertTrue(gui._shutdown_logger_done)  # Now marked done
         self.assertTrue(gui._shutdown_complete)  # All done, overall complete
-        import shutil; shutil.rmtree(tmpdir, ignore_errors=True)
+        import shutil
+        shutil.rmtree(tmpdir, ignore_errors=True)
 
     @needs_display
     def test_app_shutdown_successful_operations_not_repeated(self):
@@ -505,7 +507,8 @@ class TestGUIShutdownPaths(unittest.TestCase):
         gui._app_shutdown()
         self.assertEqual(mock_conn.disconnect.call_count, first_conn_calls)
         self.assertEqual(mock_safety.stop_monitoring.call_count, first_safety_calls)
-        import shutil; shutil.rmtree(tmpdir, ignore_errors=True)
+        import shutil
+        shutil.rmtree(tmpdir, ignore_errors=True)
 
     @needs_display
     def test_app_shutdown_multiple_calls_safe(self):
@@ -544,8 +547,10 @@ class TestGUIShutdownPaths(unittest.TestCase):
         mock_conn.disconnect.assert_called_once()
         mock_safety.stop_monitoring.assert_called_once()
         self.assertTrue(gui._shutdown_complete)
-        import shutil; shutil.rmtree(tmpdir, ignore_errors=True)
-        import shutil; shutil.rmtree(tmpdir, ignore_errors=True)
+        import shutil
+        shutil.rmtree(tmpdir, ignore_errors=True)
+        import shutil
+        shutil.rmtree(tmpdir, ignore_errors=True)
 
 
 if __name__ == "__main__":

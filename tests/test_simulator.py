@@ -501,7 +501,6 @@ class TestTelemetryLoopOverUDP(unittest.TestCase):
 
             csv_files_after_flight1 = sorted(Path(tmpdir).glob("flight_*.csv"))
             self.assertEqual(len(csv_files_after_flight1), 1)
-            first_file = csv_files_after_flight1[0]
 
             # Flight 2
             self.assertTrue(self.controller.takeoff())

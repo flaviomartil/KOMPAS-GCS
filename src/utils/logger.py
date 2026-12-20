@@ -5,9 +5,33 @@ Sets up structured logging for the application
 
 import logging
 import logging.handlers
-import os
 from pathlib import Path
 from typing import Optional
+
+LEVEL_NAMES = {
+    'CRITICAL': logging.CRITICAL,
+    'ERROR': logging.ERROR,
+    'WARNING': logging.WARNING,
+    'INFO': logging.INFO,
+    'DEBUG': logging.DEBUG,
+}
+
+
+def level_from_config(config):
+    """Logging level from a loaded config dict.
+
+    advanced.enable_debug_mode wins over logging.level, and an unknown or missing
+    level falls back to INFO, so a typo cannot silence the logs.
+    """
+    if not isinstance(config, dict):
+        return logging.INFO
+    advanced = config.get('advanced')
+    if isinstance(advanced, dict) and advanced.get('enable_debug_mode'):
+        return logging.DEBUG
+    section = config.get('logging')
+    name = section.get('level') if isinstance(section, dict) else None
+    return LEVEL_NAMES.get(str(name).strip().upper(), logging.INFO)
+
 
 def setup_logging(log_level=logging.INFO, log_to_file=True):
     """

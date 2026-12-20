@@ -21,8 +21,8 @@ FROM jlesage/baseimage-gui:debian-12-v4
 # libsm6, libxext6, libx11-6, libxcb1       } with ldd against cv2*.so)
 # fonts-dejavu-core  a readable default font for Tk and the OpenCV HUD
 #
-# FFmpeg is NOT installed here: the opencv-python and av wheels each bundle
-# their own FFmpeg build, so VideoWriter('mp4v') and PyAV work without it.
+# FFmpeg is NOT installed here: the opencv-python wheel bundles its own
+# FFmpeg build, so VideoWriter('mp4v') works without it.
 # `add-pkg` is the base image's apt wrapper (update + install + cleanup).
 RUN add-pkg \
         python3 \
@@ -44,8 +44,7 @@ ENV VIRTUAL_ENV=/opt/venv \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    PYGAME_HIDE_SUPPORT_PROMPT=1
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
 RUN python3 -m venv "$VIRTUAL_ENV"
 
@@ -57,8 +56,8 @@ RUN pip install --prefer-binary -r /tmp/requirements.txt \
 
 # Build-time smoke test: fail the build now, not at launch, if a native
 # library is missing. (Only imports — creating a Tk window needs the display.)
-RUN python -c "import tkinter, cv2, numpy, PIL.ImageTk, av, yaml, serial, pygame, matplotlib; \
-print('tk', tkinter.TkVersion, '| opencv', cv2.__version__, '| av', av.__version__)"
+RUN python -c "import tkinter, cv2, numpy, PIL.ImageTk, yaml; \
+print('tk', tkinter.TkVersion, '| opencv', cv2.__version__)"
 
 # ---------------------------------------------------------------------------
 # Application

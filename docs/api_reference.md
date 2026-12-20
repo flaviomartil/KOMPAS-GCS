@@ -317,27 +317,101 @@ Manages application configuration.
 
 #### Methods
 
-##### load_config() → bool
-Load configuration from file.
+##### load_config(config_path=None) -> Dict[str, Any]
+Module-level function in `config/settings.py`, not a `ConfigManager` method. Reads the YAML file (default
+`config/drone_config.yaml`) and returns the merged configuration as a dict.
 
-##### save_config() → bool
-Save current configuration to file.
+##### save(config_path=None) -> Path
+Write the current configuration back to `config_path` (default: the file it was loaded from) and return the
+path it wrote.
 
-##### get(key_path: str, default=None) → Any
-Get configuration value using dot notation.
+##### get(key: str, default=None) -> Any
+Get a configuration value with a dotted key.
+
+##### set(key: str, value: Any) -> None
+Set a configuration value with a dotted key. Call `save()` to write the change to disk.
 
 **Example:**
 ```python
+from config.settings import ConfigManager
+
 config = ConfigManager()
 drone_ip = config.get('network.drone_ip', '192.168.1.1')
-max_altitude = config.get('flight.max_altitude', 500)
+config.set('safety.min_battery_level', 25)
+config.save()
 ```
 
-##### set(key_path: str, value: Any) → bool
-Set configuration value using dot notation.
+There is no `get_section()`: read the values you need with `get()` and dotted keys. To pass a whole section
+to a constructor, take it from the dict that `load_config()` returns, for example
+`load_config().get('preflight', {})`.
 
-##### get_section(section: str) → Dict[str, Any]
-Get entire configuration section.
+## Telemetry Logging
+
+### TelemetryLogger
+**File:** `src/utils/telemetry_logger.py`
+
+Writes the flight telemetry to a CSV file, one row per update.
+
+#### Methods
+
+##### start_logging() -> bool
+Open a new CSV file and write the header row. Returns `False` when the file cannot be opened.
+
+##### log_telemetry(parsed_data: Dict[str, Any]) -> bool
+Append one row built from a parsed telemetry dict. Columns come from `CSV_COLUMNS`.
+
+##### stop_logging() -> bool
+Flush and close the file. Safe to call when logging is not active.
+
+##### CSV_COLUMNS
+Class attribute: the ordered list of column names written to the file and used by `log_telemetry`.
+
+## Pre-flight Checks
+
+### PreflightChecker
+**File:** `src/utils/preflight.py`
+
+Runs the checks that block takeoff: connection, telemetry rate, command round trip, battery, tilt and
+temperature.
+
+##### PreflightChecker(controller, connection, safety, config) -> PreflightChecker
+Thresholds come from the `preflight:` section of the config.
+
+##### run(probe: bool = False) -> PreflightReport
+Run every check and return a report. `probe=True` also sends a test command for the round trip.
+
+##### record_telemetry(now=None) -> None
+Store the time of the latest telemetry update, so the rate check has something to measure.
+
+##### telemetry_rate(now=None) -> float
+Telemetry updates per second over the last `RATE_WINDOW` seconds (2.0 by default).
+
+##### PreflightReport
+Attributes and helpers: `failures`, `warnings`, `cleared` (no failures) and `summary()` for the GUI text.
+
+## Simulator
+
+### SimulatedDrone
+**File:** `src/simulator/sim_drone.py`
+
+A Tello-SDK-style fake drone (UDP text commands and state lines, the protocol `DroneConnection` speaks) for `python main.py --sim` and `python run_simulator.py`. No hardware needed.
+
+##### SimulatedDrone(...) -> SimulatedDrone
+Constructor options: `start_battery`, `bind_host`, `command_port`, `state_port`, `video_port`,
+`telemetry_rate_hz`, `video_enabled`, `video_fps`, `battery_drain_per_min`, `command_watchdog_s` and
+`time_scale`.
+
+##### start() -> SimulatedDrone
+Start the listener threads and return the drone, so it can be chained.
+
+##### stop() -> None
+Stop the threads and close the sockets.
+
+##### Fault injection
+- `set_link(up: bool)`: simulate losing (`False`) or regaining (`True`) the radio link. While it's down,
+  commands are dropped and no telemetry is sent. This is what the GUI's **Cut link** button calls.
+- `set_battery(percent: float)`: jump the battery to a level, as the **Battery 15%** button does.
+- `drop_commands`: set to `True` for a one-way link: telemetry keeps flowing but commands don't arrive.
 
 ## Utility Functions
 

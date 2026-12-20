@@ -11,7 +11,6 @@ import time
 import logging
 from typing import Optional, Callable, Tuple, Dict, Any
 from queue import Queue, Empty
-import struct
 
 class VideoStream:
     """Manages video streaming from the drone camera"""
@@ -190,7 +189,7 @@ class VideoStream:
         # Add to queue (drop old frames if queue is full)
         try:
             self.frame_queue.put_nowait(frame)
-        except:
+        except Exception:
             # Queue full, drop oldest frame
             try:
                 self.frame_queue.get_nowait()
@@ -255,25 +254,40 @@ class VideoStream:
 class HUDOverlay:
     """Creates HUD overlay on video stream"""
     
-    def __init__(self):
-        """Initialize HUD overlay"""
+    def __init__(self, hud_config: Optional[Dict[str, Any]] = None):
+        """Initialize HUD overlay.
+
+        Args:
+            hud_config: Optional ``hud`` section from the configuration dict.
+                Colours in config are R/G/B and are converted to OpenCV BGR.
+        """
         self.logger = logging.getLogger(__name__)
+        cfg = hud_config or {}
         
         # HUD settings
         self.font = cv2.FONT_HERSHEY_SIMPLEX
-        self.font_scale = 0.6
+        self.font_scale = float(cfg.get('font_scale', 0.6))
         self.font_thickness = 2
-        self.text_color = (0, 255, 0)  # Green
+        # Config uses R/G/B; OpenCV draws in B/G/R order
+        self.text_color = (
+            cfg.get('hud_color_b', 0),
+            cfg.get('hud_color_g', 255),
+            cfg.get('hud_color_r', 0),
+        )
         self.bg_color = (0, 0, 0)  # Black background
-        self.warning_color = (0, 0, 255)  # Red for warnings
+        self.warning_color = (
+            cfg.get('warning_color_b', 0),
+            cfg.get('warning_color_g', 0),
+            cfg.get('warning_color_r', 255),
+        )
         self.critical_color = (0, 0, 255)  # Red for critical
         
         # HUD elements positioning
-        self.hud_enabled = True
-        self.show_telemetry = True
-        self.show_crosshair = True
-        self.show_horizon = True
-        self.show_compass = True
+        self.hud_enabled = bool(cfg.get('enable_hud', True))
+        self.show_telemetry = bool(cfg.get('show_telemetry', True))
+        self.show_crosshair = bool(cfg.get('show_crosshair', True))
+        self.show_horizon = bool(cfg.get('show_artificial_horizon', True))
+        self.show_compass = bool(cfg.get('show_compass', True))
         
     def apply_hud(self, frame: np.ndarray, telemetry_data: Dict[str, Any], 
                   flight_status: Dict[str, Any]) -> np.ndarray:
@@ -379,11 +393,6 @@ class HUDOverlay:
         """Draw artificial horizon"""
         center_x, center_y = width // 2, height // 2
         horizon_width = 200
-        horizon_height = 100
-        
-        # Draw horizon background
-        horizon_rect = (center_x - horizon_width//2, center_y - horizon_height//2,
-                       horizon_width, horizon_height)
         
         # Calculate horizon line based on pitch and roll
         pitch_offset = int(pitch * 2)  # Scale pitch

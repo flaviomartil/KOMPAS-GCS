@@ -1,0 +1,6 @@
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+# ruff defaults (E4, E7, E9, F) plus pyflakes explicitly
+select = ["E4", "E7", "E9", "F"]

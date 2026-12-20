@@ -31,6 +31,14 @@ body:
     attributes:
       label: Drone model (if real hardware)
   - type: input
+    id: version
+    attributes:
+      label: KOMPAS version
+      description: Run `python main.py --version`.
+      placeholder: e.g. KOMPAS 1.0.0
+    validations:
+      required: true
+  - type: input
     id: env
     attributes:
       label: OS and Python version
