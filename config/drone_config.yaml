@@ -16,6 +16,7 @@ flight:
   max_speed: 100               # 10-100
   default_speed: 50            # 10-100, must not exceed max_speed
   default_move_distance: 30    # cm per movement command
+  default_rotation_degrees: 45 # degrees per rotation command (1-360)
 
 safety:
   min_battery_level: 20             # % needed to take off
@@ -75,3 +76,7 @@ simulator:
   start_battery: 100            # % - set low (e.g. 25) to rehearse low-battery handling
   battery_drain_per_min: 7.0    # % per minute with motors running (~14 min flight)
   command_watchdog_s: 15        # auto-land after this long with no command; 0 = off
+  # Flaky-link rehearsal: real WiFi links lose and delay packets rather than
+  # failing outright. Leave both at 0 for a clean link.
+  telemetry_loss_pct: 0         # 0-100, % of state packets silently dropped
+  command_latency_ms: 0         # extra delay (0-5000 ms) before each command is handled

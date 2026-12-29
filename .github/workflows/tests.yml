@@ -24,3 +24,20 @@ jobs:
         run: pip install -r requirements.txt -r requirements-dev.txt pytest
       - name: Run tests
         run: xvfb-run -a python -m pytest -q
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Lint with ruff
+        # Keep this version in sync with .pre-commit-config.yaml.
+        run: pip install "ruff==0.17.8" && ruff check .
+      - name: Other pre-commit checks
+        # ruff runs in the step above. end-of-file-fixer would edit 17 existing files,
+        # so it only runs locally for now.
+        run: |
+          pip install pre-commit
+          SKIP=ruff-check,end-of-file-fixer pre-commit run --all-files

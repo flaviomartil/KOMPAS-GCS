@@ -205,6 +205,10 @@ stays visible at the default window width.
 - Safer than emergency stop
 - Triggered automatically or manually
 
+**Closing KOMPAS while flying:**
+- KOMPAS asks first: **OK** lands the drone and then quits, **Cancel** keeps the window open
+- If the landing is not confirmed, for example because the link is lost, KOMPAS asks again before it quits
+
 ### Safety Alerts
 
 **Warning Levels:**

@@ -23,6 +23,10 @@ from kompas_version import __version__
 class DroneControllerGUI:
     """Main application window for drone control"""
 
+    # Longer than controller.land() waits for its reply (15 s), because a
+    # command that is still running holds "land" back.
+    LAND_ON_CLOSE_TIMEOUT_S = 30.0
+
     def __init__(self, config: dict, sim_drone=None):
         """
         Initialize GUI application
@@ -36,6 +40,8 @@ class DroneControllerGUI:
         self.safety: Optional[SafetyManager] = None
         self.preflight: Optional[PreflightChecker] = None
         self._takeoff_pending = False
+        self._movement_pending = False
+        self._closing = False
         self.logger = logging.getLogger(__name__)
 
         # Core components
@@ -65,7 +71,48 @@ class DroneControllerGUI:
         self._shutdown_safety_done = False
 
     def on_closing(self):
-        """Handle window close button click."""
+        """Handle window close button click. A flying drone is landed first."""
+        if self._closing:
+            return      # already asking, or landing before quitting
+        if not (self.controller and self.controller.is_flying):
+            self._quit()
+            return
+
+        self._closing = True
+        if not messagebox.askokcancel(
+                "Drone is flying",
+                "The drone is flying. Land it before quitting?\n\n"
+                "OK: land and quit\nCancel: keep KOMPAS open",
+                icon=messagebox.WARNING, default=messagebox.CANCEL):
+            self._closing = False
+            return
+
+        landing = None
+        if self.controller.is_flying:   # it may have landed while the dialog was open
+            self.log_message("Landing before quitting...")
+            # Off the UI thread: the window has to stay usable, for the emergency stop above all.
+            landing = threading.Thread(target=self.controller.land, daemon=True)
+            landing.start()
+        self._quit_after_landing(landing, time.monotonic() + self.LAND_ON_CLOSE_TIMEOUT_S)
+
+    def _quit_after_landing(self, landing: Optional[threading.Thread], deadline: float):
+        """UI thread: quit once the drone is down, or ask if that can't be confirmed."""
+        if self.controller.is_flying:
+            if landing and landing.is_alive() and time.monotonic() < deadline:
+                self.root.after(100, self._quit_after_landing, landing, deadline)
+                return
+            self.log_message("Landing not confirmed")
+            if not messagebox.askyesno(
+                    "Landing not confirmed",
+                    "The drone did not confirm that it landed. It may still be flying.\n\n"
+                    "Quit anyway?",
+                    icon=messagebox.WARNING, default=messagebox.NO):
+                self._closing = False
+                return
+        self._closing = False
+        self._quit()
+
+    def _quit(self):
         self._app_shutdown()
         self.root.destroy()
 
@@ -429,12 +476,13 @@ class DroneControllerGUI:
         speed_frame.grid(row=2, column=0, columnspan=3, pady=10)
 
         ttk.Label(speed_frame, text="Speed:").grid(row=0, column=0)
-        self.speed_var = tk.IntVar(value=50)
+        default_speed = self._default_speed()
+        self.speed_var = tk.IntVar(value=default_speed)
         speed_scale = ttk.Scale(speed_frame, from_=10, to=100, variable=self.speed_var,
                               orient=tk.HORIZONTAL, length=200, command=self.update_speed)
         speed_scale.grid(row=0, column=1, padx=10)
 
-        self.speed_label = ttk.Label(speed_frame, text="50")
+        self.speed_label = ttk.Label(speed_frame, text=str(default_speed))
         self.speed_label.grid(row=0, column=2)
 
     def create_telemetry_section(self, parent):
@@ -609,6 +657,12 @@ class DroneControllerGUI:
                 if self.connection.connect():
                     if self.controller.initialize():
                         self.log_message("Connected and initialized successfully")
+                        default_speed = self._default_speed()
+                        if self.controller.set_speed(default_speed):
+                            self.log_message(f"Default speed set to {default_speed}")
+                            self.root.after(0, self._sync_speed_display, default_speed)
+                        else:
+                            self.log_message(f"Failed to set default speed ({default_speed})")
                     else:
                         self.log_message("Connected but initialization failed")
                 else:
@@ -773,53 +827,76 @@ class DroneControllerGUI:
 
             threading.Thread(target=land_thread, daemon=True).start()
 
+    def _default_speed(self) -> int:
+        return int(self.config.get('flight', {}).get('default_speed', 50))
+
+    def _default_move_distance(self) -> int:
+        return int(self.config.get('flight', {}).get('default_move_distance', 30))
+
+    def _default_rotation_degrees(self) -> int:
+        return int(self.config.get('flight', {}).get('default_rotation_degrees', 45))
+
+    def _sync_speed_display(self, speed: int):
+        if hasattr(self, 'speed_var') and self.speed_var is not None:
+            self.speed_var.set(speed)
+        if hasattr(self, 'speed_label') and self.speed_label is not None:
+            self.speed_label.config(text=str(speed))
+
     def move_drone(self, direction: str):
         """Move drone in specified direction"""
-        if not self.controller:
+        if not self.controller or self._movement_pending:
             return
+        self._movement_pending = True
 
-        distance = 30  # Default movement distance in cm
+        distance = self._default_move_distance()
 
         def move_thread():
             success = False
-            if direction == 'forward':
-                success = self.controller.move_forward(distance)
-            elif direction == 'backward':
-                success = self.controller.move_backward(distance)
-            elif direction == 'left':
-                success = self.controller.move_left(distance)
-            elif direction == 'right':
-                success = self.controller.move_right(distance)
-            elif direction == 'up':
-                success = self.controller.move_up(distance)
-            elif direction == 'down':
-                success = self.controller.move_down(distance)
+            try:
+                if direction == 'forward':
+                    success = self.controller.move_forward(distance)
+                elif direction == 'backward':
+                    success = self.controller.move_backward(distance)
+                elif direction == 'left':
+                    success = self.controller.move_left(distance)
+                elif direction == 'right':
+                    success = self.controller.move_right(distance)
+                elif direction == 'up':
+                    success = self.controller.move_up(distance)
+                elif direction == 'down':
+                    success = self.controller.move_down(distance)
 
-            if success:
-                self.log_message(f"Moved {direction} {distance}cm")
-            else:
-                self.log_message(f"Failed to move {direction}")
+                if success:
+                    self.log_message(f"Moved {direction} {distance}cm")
+                else:
+                    self.log_message(f"Failed to move {direction}")
+            finally:
+                self._movement_pending = False
 
         threading.Thread(target=move_thread, daemon=True).start()
 
     def rotate_drone(self, direction: str):
         """Rotate drone in specified direction"""
-        if not self.controller:
+        if not self.controller or self._movement_pending:
             return
+        self._movement_pending = True
 
-        degrees = 45  # Default rotation in degrees
+        degrees = self._default_rotation_degrees()
 
         def rotate_thread():
             success = False
-            if direction == 'left':
-                success = self.controller.rotate_counterclockwise(degrees)
-            elif direction == 'right':
-                success = self.controller.rotate_clockwise(degrees)
+            try:
+                if direction == 'left':
+                    success = self.controller.rotate_counterclockwise(degrees)
+                elif direction == 'right':
+                    success = self.controller.rotate_clockwise(degrees)
 
-            if success:
-                self.log_message(f"Rotated {direction} {degrees}°")
-            else:
-                self.log_message(f"Failed to rotate {direction}")
+                if success:
+                    self.log_message(f"Rotated {direction} {degrees}°")
+                else:
+                    self.log_message(f"Failed to rotate {direction}")
+            finally:
+                self._movement_pending = False
 
         threading.Thread(target=rotate_thread, daemon=True).start()
 

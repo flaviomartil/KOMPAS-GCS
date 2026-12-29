@@ -47,6 +47,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "max_speed": 100,             # 10-100
         "default_speed": 50,
         "default_move_distance": 30,  # cm
+        "default_rotation_degrees": 45,  # degrees (1-360)
     },
     "safety": {
         "min_battery_level": 20,              # % required to take off
@@ -101,6 +102,8 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "start_battery": 100,             # % - start low to rehearse low-battery handling
         "battery_drain_per_min": 7.0,     # % per minute while motors run (~14 min flight)
         "command_watchdog_s": 15,         # auto-land after this long without a command; 0 = off
+        "telemetry_loss_pct": 0,          # 0-100, % of state packets silently dropped
+        "command_latency_ms": 0,          # extra delay before the simulator handles each command
     },
 }
 
@@ -247,6 +250,7 @@ class ConfigManager:
                 f"flight.default_speed ({default_speed}) cannot exceed flight.max_speed ({max_speed})"
             )
         number("flight.default_move_distance", 20, 500, integer=True)
+        number("flight.default_rotation_degrees", 1, 360, integer=True)
 
         # safety
         min_battery = number("safety.min_battery_level", 0, 100, integer=True)
@@ -294,6 +298,8 @@ class ConfigManager:
         number("simulator.start_battery", 0, 100)
         number("simulator.battery_drain_per_min", 0, 100)
         number("simulator.command_watchdog_s", 0, 600)
+        number("simulator.telemetry_loss_pct", 0, 100)
+        number("simulator.command_latency_ms", 0, 5000)
 
         # logging
         level = self.get("logging.level")
